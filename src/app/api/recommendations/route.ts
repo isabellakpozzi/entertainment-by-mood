@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Anthropic from '@anthropic-ai/sdk'
+import Groq from 'groq-sdk'
 
 export async function POST(request: NextRequest) {
-  const client = new Anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY,
+  const client = new Groq({
+    apiKey: process.env.GROQ_API_KEY,
   })
 
   try {
@@ -58,11 +58,11 @@ You MUST respond with valid JSON in exactly this structure:
   "personalNote": "A warm, 2-3 sentence personal note addressed to this specific user about their journey and why these pieces were chosen"
 }`
 
-    const message = await client.messages.create({
-      model: 'claude-sonnet-4-6',
+    const message = await client.chat.completions.create({
+      model: 'llama-3.3-70b-versatile',
       max_tokens: 4096,
-      system: systemPrompt,
       messages: [
+        { role: 'system', content: systemPrompt },
         {
           role: 'user',
           content: `Based on this user profile, please recommend 3 movies, 3 books, and 3 TV series that are perfectly tailored to their current mood and needs:\n\n${userProfile}\n\nRemember to make the recommendations feel deeply personal and specific to this individual — not generic suggestions. Consider their life stage, what they're going through emotionally, and what kind of characters/stories they'll truly connect with. Respond ONLY with the JSON object, no other text.`
@@ -70,13 +70,8 @@ You MUST respond with valid JSON in exactly this structure:
       ]
     })
 
-    const content = message.content[0]
-    if (content.type !== 'text') {
-      throw new Error('Unexpected response type')
-    }
-
     // Extract JSON from the response (handle potential markdown code blocks)
-    let jsonText = content.text.trim()
+    let jsonText = (message.choices[0].message.content ?? '').trim()
     if (jsonText.startsWith('```')) {
       jsonText = jsonText.replace(/^```(?:json)?\n/, '').replace(/\n```$/, '')
     }
